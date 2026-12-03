@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-delete",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "彻底删除 DSH 会话：在侧栏会话行的「…」菜单里删一条或批量勾选删多条。清除会话记录、列表索引与工作区分组，不可恢复。",
   "type": "module",
   "main": "entry.js",

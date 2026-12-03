@@ -932,6 +932,12 @@ window.__ModuleLoader__.load({
         }
         notify(payload.notice ?? `已删除「${payload.title ?? displayTitle ?? sessionId}」`)
         if (wasOpen) leaveDeletedSession(navigation, workspaceId)
+        // A Session that no Workspace ledger claims (the sidebar renders it
+        // under "未分组") produces no list push when it is deleted: no durable
+        // Workspace record changes, so the Host never announces the removal and
+        // the client-side sidebar snapshot keeps the row. Re-pull the list so
+        // this path settles exactly like the bulk dialog's commit does.
+        await refreshSessionList()
       }
 
       const onSelect = () => {

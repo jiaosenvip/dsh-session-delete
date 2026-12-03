@@ -595,6 +595,58 @@ function renderOpenDialog(seedSessionId = '') {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Committing a single delete: the Host is called once, and the page re-pulls
+// its list as well.
+//
+// The regression: a Session outside every Workspace ledger (the sidebar's
+// "未分组" bucket) triggers no Host list push when deleted — no durable Workspace
+// record changes — so without an explicit re-pull its row survives in the
+// client-side sidebar snapshot until the next page load.
+// ---------------------------------------------------------------------------
+
+{
+  const refreshesBefore = sessionRefreshes
+  /** Capture the single-row request the menu item sends. */
+  let sent = null
+  const singleFetch = async (url, init) => {
+    if (String(url).includes('/plugins/session-delete/delete')) {
+      sent = JSON.parse(init.body)
+      return {
+        ok: true,
+        async json() {
+          return { ok: true, text: '已彻底删除', notice: '已删除「无归属会话」', title: '无归属会话', id: sent.id }
+        },
+      }
+    }
+    return { ok: true, async json() { return { ok: true, sessions: [] } } }
+  }
+  const beforeSingle = globalThis.fetch
+  globalThis.fetch = singleFetch
+  try {
+    const rows = render(rowMenuItem.component, {
+      sessionId: 'session-u1',
+      displayTitle: '无归属会话',
+      useMenuOpenState: () => [true, () => {}],
+    }).children
+    rows[0].props.onSelect()
+    for (let attempt = 0; attempt < 200 && sessionRefreshes === refreshesBefore; attempt++) {
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+
+    assert.ok(sent !== null, 'the Host was never asked to delete')
+    assert.equal(sent.id, 'session-u1')
+    assert.equal(
+      sessionRefreshes,
+      refreshesBefore + 1,
+      'the page never re-pulled its Session list after a single delete',
+    )
+  }
+  finally {
+    globalThis.fetch = beforeSingle
+  }
+}
+
 globalThis.fetch = realFetch
 
 console.log('client-smoke: all checks passed')
