@@ -44,64 +44,107 @@ window.__ModuleLoader__.load({
     // own styles. Every value is a theme token, which keeps the surface correct
     // in both light and dark themes and in third-party skins.
     // ---------------------------------------------------------------------
+    // The host Modal supplies the focus trap and the mask; we square it off,
+    // widen it for the session list and give it the same flat, opaque card
+    // language as the menu's other dialogs. The small stylesheet adds the
+    // states inline styles cannot express (hover, focus, last-row border).
+    const DIALOG_CLASS = 'dsh-sd-dialog'
+    const CONTENT_CLASS = 'dsh-sd-content'
+    const STYLE = [
+      '.dsh-sd-dialog.dsh-sd-dialog{width:min(560px,100%)!important;max-height:calc(100dvh - 48px);border-radius:0!important;background:var(--dsw-alias-bg-layer-2)!important;border:1px solid var(--dsw-alias-border-l1);padding:0 0 20px!important;gap:0!important}',
+      '.dsh-sd-dialog h2{font-size:15px!important;font-weight:600!important;line-height:22px!important}',
+      '.dsh-sd-dialog>div:first-child>div:first-child{padding:20px 22px 6px!important;align-items:flex-start!important}',
+      '.dsh-sd-dialog>div:first-child>p{padding:0 22px!important;font-size:12px!important;line-height:18px!important;color:var(--dsw-alias-label-secondary)!important}',
+      '.dsh-sd-dialog>div:first-child>div:last-child{padding:0 22px!important;margin-top:14px!important}',
+      '.dsh-sd-dialog>div:last-child{padding:14px 22px 0!important;margin-top:16px!important;border-top:1px solid var(--dsw-alias-border-l1);justify-content:flex-end!important;gap:10px!important}',
+      '.dsh-sd-row:hover{background:var(--dsw-alias-bg-layer-2)!important}',
+      '.dsh-sd-row:last-child{border-bottom:0!important}',
+      '.dsh-sd-input:focus{border-color:var(--dsw-alias-brand-primary)!important}',
+      '.dsh-sd-btn-link:hover{background:var(--dsw-alias-bg-layer-2)!important}',
+      '.dsh-sd-link:hover{text-decoration:underline}',
+    ].join('')
     const SURFACE = {
       display: 'flex',
       flexDirection: 'column',
-      gap: 10,
+      gap: 12,
       minWidth: 0,
     }
     const TOOLBAR = {
       display: 'flex',
       alignItems: 'center',
-      gap: 8,
+      gap: 10,
       flexWrap: 'wrap',
     }
     const INPUT = {
-      flex: '1 1 180px',
-      minWidth: 120,
+      flex: '1 1 200px',
+      minWidth: 140,
       boxSizing: 'border-box',
-      padding: '6px 10px',
+      padding: '9px 12px',
       fontSize: 13,
       lineHeight: '20px',
       color: 'var(--dsw-alias-label-primary)',
       background: 'var(--dsw-alias-bg-layer-1)',
-      border: '0.5px solid var(--dsw-alias-border-l2)',
-      borderRadius: 'var(--dsw-radius-md)',
+      border: '1px solid var(--dsw-alias-border-l1)',
+      borderRadius: 0,
       outline: 'none',
+      fontFamily: 'inherit',
+    }
+    const MINI_BUTTON = {
+      boxSizing: 'border-box',
+      padding: '7px 11px',
+      fontSize: 12,
+      lineHeight: '16px',
+      color: 'var(--dsw-alias-label-primary)',
+      background: 'transparent',
+      border: '1px solid var(--dsw-alias-border-l1)',
+      borderRadius: 0,
+      cursor: 'pointer',
+      whiteSpace: 'nowrap',
+      fontFamily: 'inherit',
+    }
+    const COUNT_PILL = {
+      marginLeft: 'auto',
+      padding: '4px 10px',
+      fontSize: 12,
+      lineHeight: '16px',
+      color: 'var(--dsw-alias-label-secondary)',
+      background: 'var(--dsw-alias-bg-layer-2)',
+      border: '1px solid var(--dsw-alias-border-l1)',
+      whiteSpace: 'nowrap',
     }
     const LIST = {
-      maxHeight: '48vh',
+      maxHeight: '46vh',
       overflowY: 'auto',
-      border: '0.5px solid var(--dsw-alias-border-l1)',
-      borderRadius: 'var(--dsw-radius-md)',
+      border: '1px solid var(--dsw-alias-border-l1)',
+      borderRadius: 0,
       background: 'var(--dsw-alias-bg-layer-1)',
     }
     const GROUP_HEAD = {
       display: 'flex',
       alignItems: 'center',
-      gap: 6,
-      padding: '4px 10px',
+      gap: 8,
+      padding: '8px 12px',
       position: 'sticky',
       top: 0,
       zIndex: 1,
       background: 'var(--dsw-alias-bg-layer-2)',
-      borderBottom: '0.5px solid var(--dsw-alias-border-l1)',
+      borderBottom: '1px solid var(--dsw-alias-border-l1)',
       fontSize: 12,
       color: 'var(--dsw-alias-label-secondary)',
     }
     const ROW = {
       display: 'flex',
       alignItems: 'flex-start',
-      gap: 8,
-      padding: '6px 10px',
+      gap: 10,
+      padding: '9px 12px',
       cursor: 'pointer',
-      borderBottom: '0.5px solid var(--dsw-alias-border-l1)',
+      borderBottom: '1px solid var(--dsw-alias-border-l1)',
     }
     const CHECK = {
       flex: '0 0 auto',
       width: 15,
       height: 15,
-      margin: '3px 0 0',
+      margin: '2px 0 0',
       cursor: 'pointer',
       accentColor: 'var(--dsw-alias-brand-primary)',
     }
@@ -144,16 +187,28 @@ window.__ModuleLoader__.load({
       color: 'var(--dsw-alias-label-secondary)',
     }
     const ERROR_BOX = {
-      padding: '6px 8px',
-      borderRadius: 'var(--dsw-radius-md)',
+      padding: '8px 10px',
+      border: '1px solid var(--dsw-alias-state-error-primary)',
+      borderRadius: 0,
       fontSize: 12,
       lineHeight: '18px',
       color: 'var(--dsw-alias-state-error-primary)',
       background: 'var(--dsw-alias-bg-layer-2)',
     }
-    const DESTRUCTIVE = {
-      color: 'var(--dsw-alias-state-error-primary)',
+    /** Solid destructive action for the primary button of a delete dialog. */
+    const DANGER_FILLED = {
       borderColor: 'var(--dsw-alias-state-error-primary)',
+      background: 'var(--dsw-alias-state-error-primary)',
+      color: '#fff',
+      fontWeight: 600,
+      borderRadius: 0,
+    }
+    /** Its disabled look: quiet instead of a bright red block. */
+    const DANGER_MUTED = {
+      borderColor: 'var(--dsw-alias-border-l1)',
+      background: 'var(--dsw-alias-bg-layer-2)',
+      color: 'var(--dsw-alias-label-secondary)',
+      borderRadius: 0,
     }
 
     // ---------------------------------------------------------------------
@@ -177,9 +232,34 @@ window.__ModuleLoader__.load({
     let batchSeed = ''
     const batchListeners = new Set()
 
-    /** Armed id for the row menu's two-step fallback when no `confirm` dialog exists. */
-    let armed = { id: '', at: 0 }
-    const ARM_MS = 6000
+    /** Pending single-delete confirmation (sessionId + displayTitle), or null. */
+    let pendingDelete = null
+    const pendingListeners = new Set()
+
+    /** Ask the confirmation dialog about one Session. */
+    function openPendingDelete(sessionId, displayTitle) {
+      pendingDelete = { sessionId, displayTitle: typeof displayTitle === 'string' ? displayTitle : '' }
+      for (const listener of pendingListeners) listener()
+    }
+
+    /** Dismiss the single-delete confirmation. */
+    function closePendingDelete() {
+      if (pendingDelete === null) return
+      pendingDelete = null
+      for (const listener of pendingListeners) listener()
+    }
+
+    /** Subscribe one component to the pending single-delete confirmation. */
+    function usePendingDelete() {
+      const [current, setCurrent] = React.useState(pendingDelete)
+      React.useEffect(() => {
+        const listener = () => setCurrent(pendingDelete)
+        pendingListeners.add(listener)
+        listener()
+        return () => { pendingListeners.delete(listener) }
+      }, [])
+      return current
+    }
 
     /** Replace the current notice and wake every subscriber. */
     function publish(next) {
@@ -423,6 +503,83 @@ window.__ModuleLoader__.load({
       }
     }
 
+    /**
+     * Confirm and delete one Session.
+     *
+     * Replaces the browser's native confirm() so the confirmation is the same
+     * flat card as the bulk dialog: same typography, same danger button, and
+     * an inline error when the Host refuses.
+     * @param props - the pending request (`sessionId`, `displayTitle`).
+     */
+    function SingleDeleteDialog({ request }) {
+      const [busy, setBusy] = React.useState(false)
+      const [error, setError] = React.useState(null)
+      const label = request.displayTitle !== '' ? `「${request.displayTitle}」` : request.sessionId
+      const close = () => { if (!busy) closePendingDelete() }
+
+      /** Send the delete, then report the outcome exactly like a row action. */
+      const confirm = async () => {
+        if (busy) return
+        setBusy(true)
+        setError(null)
+        // Read both facts first: after the Host answers, the deleted Session is
+        // no longer in the Workspace snapshot, and the row may already be gone.
+        const navigation = workspaceNavigation()
+        const wasOpen = mainSessionId(navigation) === request.sessionId
+        const workspaceId = wasOpen ? workspaceOfSession(navigation, request.sessionId) : undefined
+        let payload
+        try {
+          payload = await deleteOnHost(request.sessionId)
+        }
+        catch (reason) {
+          setBusy(false)
+          setError(`删除请求失败：${reason?.message ?? reason}`)
+          return
+        }
+        if (payload?.ok !== true) {
+          setBusy(false)
+          setError(payload?.text ?? '删除失败。')
+          return
+        }
+        notify(payload.notice ?? `已删除${label}`)
+        closePendingDelete()
+        if (wasOpen) leaveDeletedSession(navigation, workspaceId)
+        await refreshSessionList()
+      }
+
+      return h(
+        primitives.Modal,
+        {
+          open: true,
+          onClose: close,
+          closeLabel: '关闭',
+          title: '删除会话',
+          description: '聊天记录与列表索引都会被删除，无法恢复。',
+          className: DIALOG_CLASS,
+          contentClassName: CONTENT_CLASS,
+          footer: [
+            h(primitives.Button, { key: 'cancel', variant: 'outline', disabled: busy, onClick: close }, '取消'),
+            h(
+              primitives.Button,
+              {
+                key: 'confirm',
+                variant: 'outline',
+                style: busy ? DANGER_MUTED : DANGER_FILLED,
+                disabled: busy,
+                onClick: () => { void confirm() },
+              },
+              busy ? '正在删除…' : '确认删除',
+            ),
+          ],
+        },
+        h('div', { style: SURFACE },
+          h('style', null, STYLE),
+          h('div', { style: { fontSize: 13, lineHeight: '20px', color: 'var(--dsw-alias-label-primary)', wordBreak: 'break-word' } }, '将彻底删除会话' + label + '。'),
+          error === null ? null : h('div', { style: ERROR_BOX, role: 'alert' }, error),
+        ),
+      )
+    }
+
     // ---------------------------------------------------------------------
     // Formatting helpers for the dialog's columns.
     // ---------------------------------------------------------------------
@@ -548,7 +705,7 @@ window.__ModuleLoader__.load({
       if (row.running) meta.push(h(primitives.Tag, { key: 'running', tone: 'info' }, '运行中·将跳过'))
       return h(
         'label',
-        { style: ROW },
+        { style: checked ? { ...ROW, background: 'var(--dsw-alias-bg-layer-2)' } : ROW, className: 'dsh-sd-row' },
         h('input', {
           type: 'checkbox',
           style: CHECK,
@@ -588,6 +745,7 @@ window.__ModuleLoader__.load({
             'button',
             {
               type: 'button',
+              className: 'dsh-sd-link',
               style: { ...LINK_BUTTON, color: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 4, flex: '1 1 auto', minWidth: 0 },
               'aria-expanded': !collapsed,
               onClick: () => { onToggleCollapsed(group.key) },
@@ -600,6 +758,7 @@ window.__ModuleLoader__.load({
             'button',
             {
               type: 'button',
+              className: 'dsh-sd-link',
               style: LINK_BUTTON,
               disabled,
               onClick: () => { onToggleGroup(rows, !all) },
@@ -626,7 +785,7 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         { style: SURFACE },
-        h('div', { style: { fontSize: 13, lineHeight: '20px' } },
+        h('div', { style: { fontSize: 15, lineHeight: '22px', fontWeight: 600 } },
           `已删除 ${result.deleted?.length ?? 0} 条会话`,
           result.bytes > 0 ? `，收回 ${formatBytes(result.bytes)}` : ''),
         result.leftPage ? h('div', { style: NOTICE }, '主区域已切换到同工作区的新会话。') : null,
@@ -805,8 +964,8 @@ window.__ModuleLoader__.load({
         setBatchOpen(false)
       }
 
-      const footer = phase === 'done'
-        ? h(primitives.Button, { variant: 'outline', onClick: close }, '完成')
+                  const footer = phase === 'done'
+        ? h(primitives.Button, { variant: 'primary', style: { borderRadius: 0 }, onClick: close }, '完成')
         : h(
           React.Fragment,
           null,
@@ -815,7 +974,7 @@ window.__ModuleLoader__.load({
             primitives.Button,
             {
               variant: 'outline',
-              style: DESTRUCTIVE,
+              style: (busy || picked.length === 0) ? DANGER_MUTED : DANGER_FILLED,
               disabled: busy || picked.length === 0,
               onClick: () => { void commit() },
             },
@@ -834,6 +993,7 @@ window.__ModuleLoader__.load({
             h('input', {
               type: 'search',
               style: INPUT,
+              className: 'dsh-sd-input',
               placeholder: '搜索标题或目录',
               'aria-label': '搜索会话',
               value: query,
@@ -844,13 +1004,18 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                style: { ...LINK_BUTTON, whiteSpace: 'nowrap' },
+                className: 'dsh-sd-btn-link',
+                style: {
+                  ...MINI_BUTTON,
+                  opacity: visibleRows.length === 0 ? 0.55 : 1,
+                  cursor: visibleRows.length === 0 ? 'default' : 'pointer',
+                },
                 disabled: busy || visibleRows.length === 0,
                 onClick: toggleAllVisible,
               },
               allVisiblePicked ? '取消全选' : `全选（${visibleRows.length}）`,
             ),
-            h('span', { style: { ...NOTICE, marginLeft: 'auto' } }, `已选 ${picked.length} 条`),
+            h('span', { style: COUNT_PILL }, `已选 ${picked.length} 条`),
           ),
           h(
             'div',
@@ -883,9 +1048,11 @@ window.__ModuleLoader__.load({
           closeLabel: '关闭',
           title: '批量删除会话',
           description: '聊天记录与列表索引都会被删除，无法恢复。',
+          className: DIALOG_CLASS,
+          contentClassName: CONTENT_CLASS,
           footer,
         },
-        h('div', { style: SURFACE }, body),
+        h('div', { style: SURFACE }, h('style', null, STYLE), body),
       )
     }
 
@@ -901,7 +1068,6 @@ window.__ModuleLoader__.load({
      * @param props - the captured row identity and the menu's open-state hook.
      */
     function DeleteSessionMenuItem({ sessionId, displayTitle, useMenuOpenState }) {
-      const label = displayTitle ? `「${displayTitle}」` : sessionId
       const trash = (size) => (typeof primitives.IconTrashOutlineRegular === 'function'
         ? h(primitives.IconTrashOutlineRegular, { size })
         : undefined)
@@ -909,54 +1075,10 @@ window.__ModuleLoader__.load({
       // under its own popover once the deletion drops it from the list.
       const [, setMenuOpen] = useMenuOpenState()
 
-      /** Report the outcome; the sidebar drops the row on its own. */
-      const remove = async () => {
-        // Read both facts first: after the Host answers, the deleted Session is
-        // no longer in the Workspace snapshot, and the row that owns this
-        // callback may already be unmounting.
-        const navigation = workspaceNavigation()
-        const wasOpen = mainSessionId(navigation) === sessionId
-        const workspaceId = wasOpen ? workspaceOfSession(navigation, sessionId) : undefined
-
-        let payload
-        try {
-          payload = await deleteOnHost(sessionId)
-        }
-        catch (error) {
-          notify(`删除请求失败：${error?.message ?? error}`, 'warning')
-          return
-        }
-        if (payload?.ok !== true) {
-          notify(payload?.text ?? '删除失败。', 'warning')
-          return
-        }
-        notify(payload.notice ?? `已删除「${payload.title ?? displayTitle ?? sessionId}」`)
-        if (wasOpen) leaveDeletedSession(navigation, workspaceId)
-        // A Session that no Workspace ledger claims (the sidebar renders it
-        // under "未分组") produces no list push when it is deleted: no durable
-        // Workspace record changes, so the Host never announces the removal and
-        // the client-side sidebar snapshot keeps the row. Re-pull the list so
-        // this path settles exactly like the bulk dialog's commit does.
-        await refreshSessionList()
-      }
-
+      /** Ask our own confirmation dialog; it posts the delete once confirmed. */
       const onSelect = () => {
         setMenuOpen(false)
-        if (typeof window.confirm === 'function') {
-          if (window.confirm(`彻底删除会话${label}？\n\n聊天记录与列表索引都会被删除，无法恢复。`)) {
-            void remove()
-          }
-          return
-        }
-        // No dialog available: require a second, deliberate click.
-        const now = Date.now()
-        if (armed.id === sessionId && now - armed.at < ARM_MS) {
-          armed = { id: '', at: 0 }
-          void remove()
-          return
-        }
-        armed = { id: sessionId, at: now }
-        notify('再次点击「删除会话」即可确认删除。', 'warning')
+        openPendingDelete(sessionId, displayTitle ?? '')
       }
 
       /** Open the bulk dialog with this row already ticked. */
@@ -1000,9 +1122,11 @@ window.__ModuleLoader__.load({
     function FrameOverlay(props) {
       const current = useNotice()
       const open = useBatchOpen()
+      const pending = usePendingDelete()
       const parts = []
       if (current !== null) parts.push(h(DeleteSessionToast, { key: 'toast', notice: current }))
       if (open.open) parts.push(h(BatchDeleteDialog, { key: 'batch', seed: open.seed, ...props }))
+      if (pending !== null) parts.push(h(SingleDeleteDialog, { key: 'single', request: pending }))
       if (parts.length === 0) return null
       return h(React.Fragment, null, ...parts)
     }

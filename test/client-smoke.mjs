@@ -283,10 +283,20 @@ const rowMenuItem = bySlot.get('sidebar.workspaces.session.menu.item')
   assert.match(textOf(rows[0]), /删除会话/)
   assert.match(textOf(rows[1]), /批量删除会话/)
 
-  // The single-delete row closes the menu it sits in.
+  // The single-delete row closes the menu it sits in and opens our own
+  // confirmation card instead of the browser's native confirm().
   menuOpen = true
   rows[0].props.onSelect()
   assert.equal(menuOpen, false, 'the row menu was not told to close')
+  const confirmTree = render(bySlot.get('shell.overlay').component, {})
+  const confirmModal = walk(confirmTree).find((node) => node.type === primitives.Modal)
+  assert.ok(confirmModal !== undefined, 'the single delete did not open a confirmation dialog')
+  assert.match(String(confirmModal.props.title), /删除会话/)
+  assert.match(textOf(confirmTree), /将彻底删除会话「测试会话」/)
+  const cancel = walk(confirmTree).find((node) => node.type === primitives.Button && textOf(node) === '取消')
+  assert.ok(cancel !== undefined, 'no cancel button on the confirmation')
+  cancel.props.onClick()
+  assert.equal(render(bySlot.get('shell.overlay').component, {}), null, 'cancelling must close the confirmation')
 
   // The batch row closes it too, then opens the dialog.
   menuOpen = true
@@ -630,6 +640,12 @@ function renderOpenDialog(seedSessionId = '') {
       useMenuOpenState: () => [true, () => {}],
     }).children
     rows[0].props.onSelect()
+    // 单条删除先弹出插件自己的确认卡片，点「确认删除」才会发请求。
+    const confirmTree = render(bySlot.get('shell.overlay').component, hookProps)
+    const confirmButton = walk(confirmTree).find((node) => node.type === primitives.Button && /确认删除/.test(textOf(node)))
+    assert.ok(confirmButton !== undefined, 'no confirm button in the single-delete dialog')
+    assert.equal(sent, null, 'the Host must not be called before the confirmation')
+    confirmButton.props.onClick()
     for (let attempt = 0; attempt < 200 && sessionRefreshes === refreshesBefore; attempt++) {
       await new Promise((resolve) => setImmediate(resolve))
     }
