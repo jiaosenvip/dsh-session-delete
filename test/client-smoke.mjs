@@ -117,7 +117,7 @@ const stateBySlot = new Map()
 
 const module = registered.factory((name) => {
   if (name === 'react') return React
-  if (name === '@deepseek-ai/dsh-client-ui-primitives') return primitives
+  if (name === '@deepseek-ai/dsh-client-ui-primitives/client' || name === '@deepseek-ai/dsh-client-ui-primitives') return primitives
   throw new Error(`unexpected require(${name})`)
 })
 assert.equal(typeof module.apply, 'function')

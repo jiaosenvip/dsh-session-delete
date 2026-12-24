@@ -198,7 +198,9 @@ async function indexTranscriptDirs(sessionsRoot) {
       continue
     }
     for (const entry of entries) {
-      if (entry.isDirectory() && entry.name.startsWith('session-')) {
+      // Legacy sessions use a bare UUID id while newer ones are `session-<uuid>`;
+      // accept every path-safe id so both shapes are found.
+      if (entry.isDirectory() && isSessionId(entry.name)) {
         found.set(entry.name, path.join(projectDir, entry.name))
       }
     }
@@ -219,8 +221,9 @@ async function readSessions() {
   }
   const sessions = []
   for (const fileName of names) {
-    if (!fileName.startsWith('session-') || !fileName.endsWith('.json')) continue
+    if (!fileName.endsWith('.json')) continue
     const id = fileName.slice(0, -'.json'.length)
+    if (!isSessionId(id)) continue
     const metaPath = path.join(metaRoot, fileName)
     let record
     try {
@@ -296,7 +299,11 @@ function liveAgent(id) {
 /** Best-effort display title for a live Session, read from its projections. */
 function liveTitle(session) {
   try {
-    const snapshot = service(hostContext, 'sessionProjections')?.snapshot?.(session)
+    const projections = service(hostContext, 'sessionProjections')
+    // `getProjections` is the current name; `snapshot` is its deprecated alias.
+    const snapshot = typeof projections?.getProjections === 'function'
+      ? projections.getProjections(session)
+      : projections?.snapshot?.(session)
     const title = snapshot?.values?.title
     if (typeof title === 'string' && title.trim().length > 0) return title.trim()
   }
@@ -444,8 +451,12 @@ async function forgetInWorkspaces(registry, sessionId) {
 
   try {
     for (const workspace of registry.list()) {
-      const ids = workspace?.record?.sessionIds
-      if (Array.isArray(ids) && ids.includes(sessionId)) {
+      // Workspace storage v3 exposes `accounts(id)`; older registries only
+      // carried the record. Keep both so the plugin works across versions.
+      const owns = typeof workspace?.accounts === 'function'
+        ? workspace.accounts(sessionId)
+        : Array.isArray(workspace?.record?.sessionIds) && workspace.record.sessionIds.includes(sessionId)
+      if (owns) {
         await workspace.detachSession(sessionId)
         detached = true
       }
@@ -485,15 +496,64 @@ async function forgetInWorkspaces(registry, sessionId) {
   return detached
 }
 
+/**
+ * Delete the stored transcript through the persistence seam when the backend
+ * supports it. `reserveDeletion` takes the cross-process write lock and
+ * `delete()` renames the directory out of every lookup before removing it,
+ * which is what makes deletion safe against a writer this process does not own.
+ * @param target - the resolved session target.
+ * @returns `{ used }` when the seam deleted it, `{ used: false }` when the
+ *   caller should fall back to direct removal, or `{ used: false, error }` when
+ *   the seam refused (a writer still holds the session).
+ */
+async function deleteTranscriptViaPersistence(target) {
+  const persistence = service(hostContext, 'sessionPersistence')
+  if (persistence === undefined || persistence === null || typeof persistence.reserveDeletion !== 'function') {
+    return { used: false }
+  }
+  try {
+    const capabilities = typeof persistence.capabilities === 'function' ? await persistence.capabilities() : undefined
+    if (capabilities?.delete === false) return { used: false }
+  }
+  catch (error) {
+    trace(`capabilities-failed ${target.id} ${String(error?.message ?? error)}`)
+  }
+  let reservation
+  try {
+    reservation = await persistence.reserveDeletion(target.id)
+  }
+  catch (error) {
+    return { used: false, error: `删除失败（无法取得会话写入锁）：${error?.message ?? error}` }
+  }
+  try {
+    await reservation.delete()
+    return { used: true }
+  }
+  catch (error) {
+    try { await reservation.release?.() } catch { /* reservation release is best effort */ }
+    return { used: false, error: `删除失败：${error?.message ?? error}` }
+  }
+}
+
 /** Remove one session's transcript directory and list index, then read them back. */
 async function deleteOne(target, registry) {
   // Stop the resident copies first, so nothing rewrites what is about to go.
   const teardown = await teardownLive(target.id)
 
+  // Prefer the persistence seam's own deletion (locks + atomic rename) when
+  // available; fall back to unlinking the files directly otherwise.
+  const seam = await deleteTranscriptViaPersistence(target)
+  if (seam.error !== undefined) {
+    return { kind: 'error', text: seam.error }
+  }
+
   const removed = []
   try {
-    if (target.dirPath) {
+    if (!seam.used && target.dirPath) {
       await rm(target.dirPath, { recursive: true, force: true })
+      removed.push(target.dirPath)
+    }
+    else if (seam.used && target.dirPath) {
       removed.push(target.dirPath)
     }
     await rm(target.metaPath, { force: true })

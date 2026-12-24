@@ -103,6 +103,7 @@ function fakeRegistry(membership, flags = { archived: [], pinned: [] }) {
   const archived = new Set(flags.archived)
   const pinned = new Set(flags.pinned)
   const workspace = {
+    accounts(id) { return state.sessionIds.includes(id) },
     get record() { return { sessionIds: state.sessionIds } },
     async detachSession(id) {
       state.sessionIds = state.sessionIds.filter((value) => value !== id)
@@ -178,6 +179,8 @@ await mkdir(cwdA, { recursive: true })
 await mkdir(cwdB, { recursive: true })
 
 const fixtures = [
+  // Legacy sessions kept a bare UUID id; newer ones carry the `session-` prefix.
+  sessionFixture({ id: '0f0f0f0f-1111-4222-8333-444455556666', title: '旧版 UUID 会话', cwd: cwdA, createdAt: 1_700_000_000_500, bytes: 256 }),
   sessionFixture({ id: 'session-keep-0001', title: '保留的会话', cwd: cwdA, createdAt: 1_700_000_001_000, bytes: 64 }),
   sessionFixture({ id: 'session-drop-0002', title: '要删的甲', cwd: cwdA, createdAt: 1_700_000_002_000, bytes: 2048 }),
   sessionFixture({ id: 'session-drop-0003', title: '要删的乙', cwd: cwdB, createdAt: 1_700_000_003_000, bytes: 4096 }),
@@ -208,6 +211,10 @@ assert.equal(commands.length, 0)
   assert.equal(dropB.title, '要删的乙')
   assert.equal(dropB.bytes, 4096)
   assert.equal(dropB.createdAt, 1_700_000_003_000)
+  const legacy = res.json.sessions.find((row) => row.id === '0f0f0f0f-1111-4222-8333-444455556666')
+  assert.ok(legacy !== undefined, 'a legacy UUID-id Session must be listed')
+  assert.equal(legacy.title, '旧版 UUID 会话')
+  assert.equal(legacy.bytes, 256)
   assert.equal(res.captured.headers['cache-control'], 'no-store')
 }
 
@@ -292,7 +299,7 @@ assert.equal(commands.length, 0)
   assert.equal(await exists(path.join(home, 'sessions', encodeURIComponent(cwdA), 'session-keep-0001')), true)
 
   // … and the Workspace ledger was told, archive and pin flags included.
-  assert.deepEqual(fake.sessionIds.sort(), ['session-busy-0004', 'session-keep-0001'])
+  assert.deepEqual(fake.sessionIds.sort(), ['0f0f0f0f-1111-4222-8333-444455556666', 'session-busy-0004', 'session-keep-0001'])
   assert.deepEqual(fake.archivedSessionIds, [])
   assert.deepEqual(fake.pinnedSessionIds, [])
 }
@@ -347,6 +354,76 @@ assert.equal(commands.length, 0)
   })
   assert.equal(res.json.deleted.length, 1)
   assert.equal(res.json.failed.length, 0)
+}
+
+// 11. A legacy UUID-id Session (no `session-` prefix) can be deleted by id.
+{
+  const legacyId = '0f0f0f0f-1111-4222-8333-444455556666'
+  const res = await call(routes, '/plugins/session-delete/delete', {
+    method: 'POST',
+    body: { id: legacyId },
+  })
+  assert.equal(res.captured.status, 200)
+  assert.equal(res.json.ok, true)
+  assert.equal(await exists(path.join(home, 'sessions', encodeURIComponent(cwdA), legacyId)), false)
+  assert.equal(await exists(path.join(home, 'storages', 'session_projcache', 'sessions', `${legacyId}.json`)), false)
+}
+
+// 12. When the persistence seam offers reserveDeletion, deletion takes that
+//     path (write lock + atomic rename) instead of unlinking files directly.
+{
+  const seamHome = await mkdtemp(path.join(tmpdir(), 'dsh-session-delete-seam-'))
+  const previousHome = process.env.DSH_HOME
+  process.env.DSH_HOME = seamHome
+  try {
+    const id = 'session-seam-0001'
+    const fixture = sessionFixture({ id, title: '走持久化删除', cwd: cwdA, createdAt: 1_700_000_006_000, bytes: 96 })
+    await writeSession(seamHome, fixture)
+    const dir = path.join(seamHome, 'sessions', encodeURIComponent(cwdA), id)
+    const calls = []
+    const persistence = {
+      capabilities: async () => ({ delete: true }),
+      async reserveDeletion(requested) {
+        calls.push(`reserve:${requested}`)
+        return {
+          async delete() {
+            calls.push(`delete:${requested}`)
+            await rm(dir, { recursive: true, force: true })
+          },
+          async release() { calls.push(`release:${requested}`) },
+        }
+      },
+    }
+    const seamRegistry = fakeRegistry([id]).registry
+    const entry = await import(`${pathToFileURL(path.resolve('entry.js')).href}?seam`)
+    const seamRoutes = new Map()
+    entry.apply({
+      get(name) {
+        if (name === 'webServer') {
+          return { register: (route) => { seamRoutes.set(route.path, route.handler); return () => {} } }
+        }
+        if (name === 'workspaceRegistry') return seamRegistry
+        if (name === 'sessionPersistence') return persistence
+        return undefined
+      },
+      effect(callback) {
+        for (const disposer of callback()) void disposer
+      },
+    })
+    const handler = seamRoutes.get('/plugins/session-delete/delete')
+    assert.ok(handler !== undefined, 'seam plugin route missing')
+    const res = fakeResponse()
+    await handler(fakeRequest({ method: 'POST', body: { id } }), res)
+    assert.equal(res.captured.status, 200)
+    assert.equal(res.json.ok, true)
+    assert.deepEqual(calls, [`reserve:${id}`, `delete:${id}`])
+    assert.equal(await exists(dir), false)
+    assert.equal(await exists(path.join(seamHome, 'storages', 'session_projcache', 'sessions', `${id}.json`)), false)
+  }
+  finally {
+    process.env.DSH_HOME = previousHome
+    await rm(seamHome, { recursive: true, force: true })
+  }
 }
 
 await rm(home, { recursive: true, force: true })

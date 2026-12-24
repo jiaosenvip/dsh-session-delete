@@ -28,7 +28,16 @@ window.__ModuleLoader__.load({
   id: 'dsh-session-delete',
   factory(require) {
     const React = require('react')
-    const primitives = require('@deepseek-ai/dsh-client-ui-primitives')
+    // The current module table registers ui-primitives under its `/client`
+    // entry; the bare package root is the compatibility spelling still
+    // accepted by older and current loaders, so fall back to it.
+    let primitives
+    try {
+      primitives = require('@deepseek-ai/dsh-client-ui-primitives/client')
+    }
+    catch {
+      primitives = require('@deepseek-ai/dsh-client-ui-primitives')
+    }
 
     const ROUTE = '/plugins/session-delete/delete'
     const BATCH_ROUTE = '/plugins/session-delete/delete-batch'

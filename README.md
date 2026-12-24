@@ -18,11 +18,12 @@
 
 如果这条会话本次运行中还驻留在 Host 内存里（打开过），插件会先关掉写入句柄、卸载 Agent、把它移出会话表，所以**删完侧栏那一行会立刻消失，刷新后也不会回来**，不需要重启 DSH。
 
-## 要求
+## 兼容性
 
-- DeepSeek Harness `0.2.x`（桌面版或 `dsh web`）；`package.json` 的 `engines.dsh` 声明为 `>=0.2.1-rc.1 <0.3.0`，0.3 起 Host 内部对象可能变动，会被安装检查挡下而不是静默失效。
+- 不限制 DSH 版本：`package.json` 不声明 `engines.dsh`，也不使用版本范围挡下安装；DSH 升级后插件会照常加载，若 Host 接口发生破坏性变化需同步适配。
+- 已测试的 DSH 版本：`0.4.0-alpha.1`（2026-12-24，Windows 桌面版，单元测试与 desktop profile 实际安装验证）。
 - 浏览器端需要 `dsh-client-ui-workspace`（标准 Web/桌面组合自带）。
-- 无第三方依赖：Host 侧只用 Node 内置模块，浏览器侧只用 loader 提供的 `react` 和 ui-primitives。
+- 无第三方依赖：Host 侧只用 Node 内置模块，浏览器侧只用 loader 提供的 `react` 和 `@deepseek-ai/dsh-client-ui-primitives`。
 
 ## 安装
 
@@ -112,9 +113,9 @@ npm test        # 等价于 node test/host-smoke.mjs && node test/client-smoke.m
 
 ## 修订记录
 
-**本项目尚未发布**：没有上架 npm、dsh-market 或任何插件市场，也没有发布过正式版本。下面的版本号只是本地开发过程中的修订顺序，方便对照代码改动，不代表可供下载的发行版；`package.json` 里的 `version` 同理。安装请按上文从本目录安装。
+版本号与 `package.json` 一致；推送到 GitHub 后会打 `vX.Y.Z` 标签并发布 GitHub Release（<https://github.com/jiaosenvip/dsh-session-delete/releases>）。未上架 npm 或插件市场。
 
-当前（`0.4.4`）已实现的功能就是本文档「用法」与「行为与边界」两节所列的那些，没有别的。
+- `0.5.1` — 兼容最新 DSH：`package.json` 移除 `engines.dsh`，不再限制 DSH 版本（只在本文档记录测试过的版本）；支持纯 UUID 的旧会话 id（不再要求 `session-` 前缀）；删除优先调用 `sessionPersistence.reserveDeletion()` 官方接口取得写入锁并原子重命名，没有该接口时回退直接删文件；工作区归属改用 `workspace.accounts()`，标题投影优先用 `getProjections()`；浏览器侧优先加载 `@deepseek-ai/dsh-client-ui-primitives/client`。已在 DSH `0.4.0-alpha.1` 实测。
 
 - `0.5.0` — 删除会话卡片样式重做：批量删除弹窗改为 560px 不透明直角卡片（搜索框、按钮、分组列表、选中高亮、实心红色危险按钮），单条删除不再调用浏览器原生 confirm，改用同一套卡片确认对话框（含无法恢复提示、取消 / 确认删除、失败原因内联展示）。
 - `0.4.4` — 修复「未分组」会话的单条删除后侧栏行不消失：不属于任何工作区账本的会话删除时不触发 Host 的会话列表推送，单条路径现在与批量提交一样在成功后主动重拉一次列表（`sessions.refresh()`），无需刷新页面。
